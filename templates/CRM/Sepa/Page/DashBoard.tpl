@@ -137,7 +137,7 @@
 
 {* legend by @scardinius *}
 <br/>
-<table>
+<table class="sepa_dashboard">
   <caption>{ts}Legend{/ts}</caption>
   <tr>
     <th>{ts}Status{/ts}</th>
