@@ -88,17 +88,12 @@ class CRM_Sepa_Form_Search_SepaContactSearch extends CRM_Contact_Form_Search_Cus
   }
 
   /**
-   * Construct a full SQL query which returns one page worth of results
+   * @inheritDoc
    *
-   * @param int $offset
-   * @param int $rowcount
-   * @param string|null $sort
-   * @param bool $includeContactIDs
-   * @param bool $justIDs
-   *
-   * @return string sql
+   * @return string
    */
   public function all($offset = 0, $rowcount = 0, $sort = NULL, $includeContactIDs = FALSE, $justIDs = FALSE) {
+    // Construct a full SQL query which returns one page worth of results.
     // phpcs:ignore Squiz.PHP.CommentedOutCode.Found
     // delegate to $this->sql(), $this->select(), $this->from(), $this->where(), etc.
     $query = $this->sql($this->select(), $offset, $rowcount, $sort, $includeContactIDs, NULL);
