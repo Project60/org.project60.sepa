@@ -86,7 +86,7 @@ msgstr ""
 msgid "BIC"
 msgstr ""
 
-#: CRM/Admin/Form/Setting/SepaSettings.php CRM/Sepa/Form/CreateMandate.php CRM/Sepa/Form/Report/SepaMandateGeneric.php CRM/Sepa/Form/Search/SepaContactSearch.php CRM/Utils/SepaTokens.php Civi/Sepa/ActionProvider/Action/CreateOneOffMandate.php Civi/Sepa/ActionProvider/Action/CreateRecurringMandate.php Civi/Sepa/ActionProvider/Action/FindMandate.php js/CreateMandate.js templates/CRM/Admin/Form/Setting/SepaSettings.tpl templates/CRM/Contribute/Form/ContributionConfirm.sepa.tpl templates/CRM/Contribute/Form/ContributionThankYou.sepa.tpl templates/CRM/Event/Form/RegistrationConfirm.sepa.tpl templates/CRM/Event/Form/RegistrationThankYou.sepa.tpl templates/CRM/Sepa/Page/EditMandate.tpl templates/Sepa/Contribute/Form/ContributionView.tpl templates/Sepa/Contribute/Page/ContributionRecur.tpl
+#: CRM/Admin/Form/Setting/SepaSettings.php CRM/Sepa/Form/CreateMandate.php CRM/Sepa/Form/Report/SepaMandateGeneric.php CRM/Sepa/Form/Search/SepaContactSearch.php CRM/Utils/SepaTokens.php Civi/Sepa/ActionProvider/Action/CreateOneOffMandate.php Civi/Sepa/ActionProvider/Action/CreateRecurringMandate.php Civi/Sepa/ActionProvider/Action/FindMandate.php js/CreateMandate.js templates/CRM/Admin/Form/Setting/SepaSettings.tpl templates/CRM/Contribute/Form/ContributionConfirm.sepa.tpl templates/CRM/Contribute/Form/ContributionThankYou.sepa.tpl templates/CRM/Event/Form/RegistrationConfirm.sepa.tpl templates/CRM/Event/Form/RegistrationThankYou.sepa.tpl templates/CRM/Sepa/Page/EditMandate.tpl templates/CRM/Sepa/Page/ListGroup.tpl templates/Sepa/Contribute/Form/ContributionView.tpl templates/Sepa/Contribute/Page/ContributionRecur.tpl
 msgid "IBAN"
 msgstr ""
 
@@ -414,7 +414,7 @@ msgstr ""
 msgid "Campaign"
 msgstr ""
 
-#: CRM/Sepa/Form/CreateMandate.php CRM/Sepa/Form/Search/SepaContactSearch.php CRM/Utils/SepaTokens.php schema/SEPAMandate.entityType.php schema/SEPASddFile.entityType.php schema/SEPATransactionGroup.entityType.php templates/CRM/Sepa/Page/EditMandate.tpl templates/CRM/Sepa/Page/MandateTab.tpl templates/Sepa/Contribute/Form/ContributionView.tpl templates/Sepa/Contribute/Page/ContributionRecur.tpl
+#: CRM/Sepa/Form/CreateMandate.php CRM/Sepa/Form/Search/SepaContactSearch.php CRM/Utils/SepaTokens.php schema/SEPAMandate.entityType.php schema/SEPASddFile.entityType.php schema/SEPATransactionGroup.entityType.php templates/CRM/Sepa/Page/EditMandate.tpl templates/CRM/Sepa/Page/ListGroup.tpl templates/CRM/Sepa/Page/MandateTab.tpl templates/Sepa/Contribute/Form/ContributionView.tpl templates/Sepa/Contribute/Page/ContributionRecur.tpl
 msgid "Reference"
 msgstr ""
 
