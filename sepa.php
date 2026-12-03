@@ -251,7 +251,7 @@ function sepa_civicrm_merge(string $type, array &$data, $mainId = NULL, $otherId
  */
 function sepa_civicrm_apiWrappers(array &$wrappers, $apiRequest): void {
   // APIv4 deletes carry no "id" parameter; sepa_civicrm_pre() protects them.
-  if ($apiRequest['version'] == 3 && $apiRequest['entity'] == 'Contribution' && $apiRequest['action'] == 'delete') {
+  if ($apiRequest['version'] === 3 && $apiRequest['entity'] === 'Contribution' && $apiRequest['action'] === 'delete') {
     $wrappers[] = new CRM_Sepa_Logic_ContributionProtector();
   }
 }
