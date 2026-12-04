@@ -74,13 +74,13 @@
   <table class="sepa_dashboard" id="options">
     <thead>
       <tr role="row">
-        <th class="sorting" aria-controls="sepa-option">{ts}Group Name{/ts}</th>
-        <th class="sorting" aria-controls="sepa-option">{ts}Status{/ts}</th>
-        <th class="sorting" aria-controls="sepa-option">{ts}Type{/ts}</th>
-        <th class="sorting" aria-controls="sepa-option">{ts}Submission{/ts}</th>
-        <th class="sorting" aria-controls="sepa-option">{ts}Collection{/ts}</th>
-        <th class="sorting" aria-controls="sepa-option">{ts}Transactions{/ts}</th>
-        <th class="sorting" aria-controls="sepa-option">{ts}Total{/ts}</th>
+        <th class="sorting" aria-controls="options">{ts}Group Name{/ts}</th>
+        <th class="sorting" aria-controls="options">{ts}Status{/ts}</th>
+        <th class="sorting" aria-controls="options">{ts}Type{/ts}</th>
+        <th class="sorting" aria-controls="options">{ts}Submission{/ts}</th>
+        <th class="sorting" aria-controls="options">{ts}Collection{/ts}</th>
+        <th class="sorting" aria-controls="options">{ts}Transactions{/ts}</th>
+        <th class="sorting" aria-controls="options">{ts}Total{/ts}</th>
         <th></th>
       </tr>
     </thead>
@@ -119,7 +119,7 @@
             {/if}
           {/if}
         {else}
-          {crmButton p="civicrm/sepa/xml" q="id=$file_id" class="button_export" title="{ts escape='htmlattribute'}Download Again{/ts}" icon=""}{ts}Download Again{/ts}{/crmButton}
+          {crmButton p="civicrm/sepa/xml" q="id=$file_id" download="{$group.file}" class="button_export" title="{ts escape='htmlattribute'}Download Again{/ts}" icon=""}{ts}Download Again{/ts}{/crmButton}
           {if $closed_status_id eq $group.status_id}
             {if not $group.collection_date_in_future}
               {crmButton p="civicrm/sepa/mark_received" q="group_id=$group_id" class="button_received" title="{ts escape='htmlattribute'}Mark Received{/ts}" icon=""}{ts}Mark Received{/ts}{/crmButton}
@@ -127,7 +127,7 @@
           {/if}
         {/if}
         {if $can_delete}
-          {crmButton p="civicrm/sepa/deletegroup" q="group_id=$group_id" class="button_view" title="{ts escape='htmlattribute'}Delete{/ts}" icon="fa-trash-can"}{ts}Delete{/ts}{/crmButton}
+          {crmButton p="civicrm/sepa/deletegroup" q="group_id=$group_id" class="button_view" title="{ts escape='htmlattribute'}Delete{/ts}" icon="fa-trash"}{ts}Delete{/ts}{/crmButton}
         {/if}
       </td>
     </tr>

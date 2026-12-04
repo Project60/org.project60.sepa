@@ -20,5 +20,7 @@
 
 .sepa_dashboard .sepa_dashboard__button_group {
   display: flex;
+  align-items: center;
   justify-content: end;
+  gap: var(--crm-flex-gap, 5px);
 }
