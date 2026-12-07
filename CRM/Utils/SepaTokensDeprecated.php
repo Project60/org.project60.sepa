@@ -79,13 +79,17 @@ class CRM_Utils_SepaTokensDeprecated {
 
       // format dates
       if (!empty($values[$contactId]["$prefix.first_collection"])) {
-        $values[$contactId]["$prefix.first_collection"] = new \DateTime($values[$contactId]["$prefix.first_collection"]);
+        $values[$contactId]["$prefix.first_collection"] = new \DateTime(
+          $values[$contactId]["$prefix.first_collection"]
+        );
         $values[$contactId]["$prefix.first_collection_text"] = CRM_Utils_Date::customFormat(
           $values[$contactId]["$prefix.first_collection"]->format('Y-m-d')
         );
       }
       if (!empty($values[$contactId]["$prefix.date"])) {
-        $values[$contactId]["$prefix.date"] = new \DateTime($values[$contactId]["$prefix.date"]);
+        $values[$contactId]["$prefix.date"] = new \DateTime(
+          $values[$contactId]["$prefix.date"]
+        );
         $values[$contactId]["$prefix.date_text"] = CRM_Utils_Date::customFormat(
           $values[$contactId]["$prefix.date"]->format('Y-m-d')
         );
