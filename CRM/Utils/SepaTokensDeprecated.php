@@ -17,7 +17,7 @@ class CRM_Utils_SepaTokensDeprecated {
     }
 
     try {
-      if (!empty($mandate['date'])) {
+      if (isset($mandate['date']) && $mandate['date'] !== '') {
         $mandateDate = new \DateTime($mandate['date']);
         $mandate['date'] = $mandateDate->format('Y-m-d');
       }
