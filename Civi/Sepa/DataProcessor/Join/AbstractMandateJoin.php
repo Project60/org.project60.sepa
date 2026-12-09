@@ -272,14 +272,14 @@ abstract class AbstractMandateJoin extends SimpleJoin {
     ) {
       $mandateTableAlias = "`$this->right_table`";
     }
-    if ($sourceDataFlowDescription->getJoinSpecification()) {
+    if ($sourceDataFlowDescription->getJoinSpecification() !== NULL) {
       $joinClauses = [];
       $leftColumnName = "`$this->left_table`.`$this->left_field`";
-      if ($this->leftFieldSpec) {
+      if ($this->leftFieldSpec !== NULL) {
         $leftColumnName = $this->leftFieldSpec->getSqlColumnName($this->left_table);
       }
       $rightColumnName = "`$this->right_table`.`$this->right_field`";
-      if ($this->rightFieldSpec) {
+      if ($this->rightFieldSpec !== NULL) {
         $rightColumnName = $this->rightFieldSpec->getSqlColumnName($this->right_table);
       }
 

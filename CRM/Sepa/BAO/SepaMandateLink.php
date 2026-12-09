@@ -141,7 +141,6 @@ class CRM_Sepa_BAO_SepaMandateLink extends CRM_Sepa_DAO_SepaMandateLink {
 
     // process entity restrictions
     if (!empty($entity_id) && NULL !== $entity_table && preg_match('#^[a-z_]+$#', $entity_table)) {
-      $entity_id = (int) $entity_id;
       $WHERE_CLAUSES[] = "entity_id = {$entity_id}";
       $WHERE_CLAUSES[] = "entity_table = '{$entity_table}'";
     }

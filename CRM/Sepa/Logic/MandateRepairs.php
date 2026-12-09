@@ -127,7 +127,7 @@ class CRM_Sepa_Logic_MandateRepairs {
         'Pending'
       );
       $orphaned_pending_contribution_ids = $this->getOrphanedContributions($contribution_status_pending);
-      if ($orphaned_pending_contribution_ids) {
+      if (\count($orphaned_pending_contribution_ids) > 0) {
         $this->log('Orphaned pending contributions detected: ' . implode(',', $orphaned_pending_contribution_ids));
         $this->addUINotification(E::ts(
           // phpcs:ignore Generic.Files.LineLength.TooLong
@@ -153,7 +153,7 @@ class CRM_Sepa_Logic_MandateRepairs {
     if (!$already_run) {
       $contribution_status_in_progress = CRM_Sepa_Logic_Settings::contributionInProgressStatusId();
       $orphaned_in_progress_contribution_ids = $this->getOrphanedContributions($contribution_status_in_progress);
-      if ($orphaned_in_progress_contribution_ids) {
+      if (\count($orphaned_in_progress_contribution_ids) > 0) {
         $this->log(
           "WARNING: Orphaned contributions in status 'In Progress' detected: "
           . implode(',', $orphaned_in_progress_contribution_ids)

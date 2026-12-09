@@ -43,7 +43,7 @@ class SepaTransactionGroup extends AbstractCivicrmEntitySource {
    * Load the fields from this entity.
    *
    * @param \Civi\DataProcessor\DataSpecification\DataSpecification $dataSpecification
-   * @param array $fieldsToSkip
+   * @param mixed $fieldsToSkip
    *
    * @throws \Civi\DataProcessor\DataSpecification\FieldExistsException
    */
