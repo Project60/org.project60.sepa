@@ -231,6 +231,14 @@ class CRM_Sepa_Form_Report_SepaMandateGeneric extends CRM_Report_Form {
         'grouping' => 'contact-fields',
       ],
     ];
+
+    foreach ($this->_columns as &$table) {
+      foreach ($table['filters'] as $fName => &$fDef) {
+        if (!isset($fDef['name'])) {
+          $fDef['name'] = $fName;
+        }
+      }
+    }
   }
 
   /**
@@ -320,7 +328,7 @@ class CRM_Sepa_Form_Report_SepaMandateGeneric extends CRM_Report_Form {
   // phpcs:ignore Generic.Metrics.CyclomaticComplexity.MaxExceeded
   protected function _getWhereClause($fieldName, $field) {
     $clause = NULL;
-    if ($fieldName == 'status_id') {
+    if ($fieldName === 'status_id') {
       if (!empty($this->_params["{$fieldName}_value"])) {
         /** @var string $base_clause */
         $base_clause = $this->whereClause($field,
@@ -337,7 +345,7 @@ class CRM_Sepa_Form_Report_SepaMandateGeneric extends CRM_Report_Form {
       }
     }
 
-    elseif ($fieldName == 'status') {
+    elseif ($fieldName === 'status') {
       if (!empty($this->_params["{$fieldName}_value"])) {
         $mandate_status_values = [];
         foreach ($this->_params["{$fieldName}_value"] as $status_value) {
@@ -350,7 +358,7 @@ class CRM_Sepa_Form_Report_SepaMandateGeneric extends CRM_Report_Form {
       }
     }
 
-    elseif ($fieldName == 'amount') {
+    elseif ($fieldName === 'amount') {
       if (!empty($this->_params["{$fieldName}_value"])) {
         /** @var string $base_clause */
         $base_clause = $this->whereClause($field,
@@ -372,7 +380,13 @@ class CRM_Sepa_Form_Report_SepaMandateGeneric extends CRM_Report_Form {
       $from     = $this->_params["{$fieldName}_from"] ?? NULL;
       $to       = $this->_params["{$fieldName}_to"] ?? NULL;
 
-      $clause = $this->dateClause($field['name'], $relative, $from, $to, $field['type']);
+      $clause = $this->dateClause(
+        $field['name'] ?? $fieldName,
+        $relative,
+        $from,
+        $to,
+        $field['type'] ?? NULL
+      );
     }
 
     else {
@@ -456,44 +470,54 @@ class CRM_Sepa_Form_Report_SepaMandateGeneric extends CRM_Report_Form {
     $checkList = [];
     foreach ($rows as $rowNum => $row) {
 
-      if (!empty($this->_noRepeats) && $this->_outputMode != 'csv') {
+      if (!empty($this->_noRepeats) && $this->_outputMode !== 'csv') {
         // not repeat contact display names if it matches with the one
         // in previous row
         $repeatFound = FALSE;
         foreach ($row as $colName => $colVal) {
           if (!empty($checkList[$colName]) &&
             is_array($checkList[$colName]) &&
-            in_array($colVal, $checkList[$colName])
+            in_array($colVal, $checkList[$colName], TRUE)
           ) {
             $rows[$rowNum][$colName] = '';
             $repeatFound = TRUE;
           }
-          if (in_array($colName, $this->_noRepeats)) {
+          if (in_array($colName, $this->_noRepeats, TRUE)) {
             $checkList[$colName][] = $colVal;
           }
         }
       }
 
       // alter mandate status
-      if (array_key_exists('civicrm_sdd_mandate_status', $row)) {
+      if (
+        array_key_exists('civicrm_sdd_mandate_status', $row) &&
+        $row['civicrm_sdd_mandate_status'] !== NULL &&
+        $row['civicrm_sdd_mandate_status'] !== ''
+      ) {
         $rows[$rowNum]['civicrm_sdd_mandate_status'] = CRM_Sepa_Logic_Status::translateMandateStatus(
-          $row['civicrm_sdd_mandate_status'],
+          (string) $row['civicrm_sdd_mandate_status'],
           TRUE
         );
       }
 
       // alter contribution status
-      if (array_key_exists('status_id', $row)) {
+      if (
+        array_key_exists('status_id', $row) &&
+        $row['status_id'] !== NULL &&
+        isset($contribution_status[$row['status_id']])
+      ) {
         $rows[$rowNum]['status_id'] = $contribution_status[$row['status_id']];
       }
 
       // alter amount
-      if (array_key_exists('amount', $row)) {
+      if (array_key_exists('amount', $row) && $row['amount'] !== NULL && $row['amount'] !== '') {
         $rows[$rowNum]['amount'] = CRM_Utils_Money::format($row['amount']);
       }
 
       // add mandate link
-      if (array_key_exists('civicrm_sdd_mandate_reference', $row) && array_key_exists('civicrm_sdd_mandate_id', $row)) {
+      if (array_key_exists('civicrm_sdd_mandate_reference', $row) &&
+        array_key_exists('civicrm_sdd_mandate_id', $row)
+      ) {
         $url = CRM_Utils_System::url(
           'civicrm/sepa/xmandate',
           'mid=' . $row['civicrm_sdd_mandate_id'],

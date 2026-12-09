@@ -49,11 +49,11 @@ class CRM_Sepa_Form_Report_SepaMandateRCUR extends CRM_Sepa_Form_Report_SepaMand
 
     // cycle intervals
     $cycle_intervals = [
-      "'1 month'"  => CRM_Utils_SepaOptionGroupTools::getFrequencyText(1, 'month', TRUE),
-      "'3 month'"  => CRM_Utils_SepaOptionGroupTools::getFrequencyText(3, 'month', TRUE),
-      "'4 month'"  => CRM_Utils_SepaOptionGroupTools::getFrequencyText(4, 'month', TRUE),
-      "'6 month'"  => CRM_Utils_SepaOptionGroupTools::getFrequencyText(6, 'month', TRUE),
-      "'12 month'" => CRM_Utils_SepaOptionGroupTools::getFrequencyText(12, 'month', TRUE),
+      '1 month'  => CRM_Utils_SepaOptionGroupTools::getFrequencyText(1, 'month', TRUE),
+      '3 month'  => CRM_Utils_SepaOptionGroupTools::getFrequencyText(3, 'month', TRUE),
+      '4 month'  => CRM_Utils_SepaOptionGroupTools::getFrequencyText(4, 'month', TRUE),
+      '6 month'  => CRM_Utils_SepaOptionGroupTools::getFrequencyText(6, 'month', TRUE),
+      '12 month' => CRM_Utils_SepaOptionGroupTools::getFrequencyText(12, 'month', TRUE),
     ];
 
     /** @var list<array{id: int, label: string, name: string}> $financialTypeOptions */
@@ -108,11 +108,13 @@ class CRM_Sepa_Form_Report_SepaMandateRCUR extends CRM_Sepa_Form_Report_SepaMand
       ],
       'filters' => [
         'start_date' => [
+          'name' => 'start_date',
           'title' => E::ts('Start Date'),
           'operatorType' => CRM_Report_Form::OP_DATE,
           'type' => CRM_Utils_Type::T_DATE,
         ],
         'end_date' => [
+          'name' => 'end_date',
           'title' => E::ts('End Date'),
           'operatorType' => CRM_Report_Form::OP_DATE,
           'type' => CRM_Utils_Type::T_DATE,
@@ -124,11 +126,12 @@ class CRM_Sepa_Form_Report_SepaMandateRCUR extends CRM_Sepa_Form_Report_SepaMand
           'type' => CRM_Utils_Type::T_INT,
         ],
         'cycle_interval' => [
+          'name' => 'cycle_interval',
           'dbAlias' => 'cycle_interval',
           'title' => E::ts('Cycle Interval'),
           'operatorType' => CRM_Report_Form::OP_MULTISELECT,
           'options' => $cycle_intervals,
-          'type' => CRM_Utils_Type::T_INT,
+          'type' => CRM_Utils_Type::T_STRING,
         ],
         'cycle_day' => [
           'title' => E::ts('Cycle Days'),
@@ -211,6 +214,7 @@ class CRM_Sepa_Form_Report_SepaMandateRCUR extends CRM_Sepa_Form_Report_SepaMand
           'operatorType' => CRM_Report_Form::OP_INT,
         ],
         'receive_date' => [
+          'name' => 'receive_date',
           'title' => E::ts('Contribution Collection Date'),
           'operatorType' => CRM_Report_Form::OP_DATE,
           'type' => CRM_Utils_Type::T_DATE,
@@ -235,6 +239,16 @@ class CRM_Sepa_Form_Report_SepaMandateRCUR extends CRM_Sepa_Form_Report_SepaMand
         ],
       ],
     ];
+
+    foreach ($this->_columns as &$table) {
+      if (isset($table['filters'])) {
+        foreach ($table['filters'] as $fName => &$fDef) {
+          if (!isset($fDef['name'])) {
+            $fDef['name'] = $fName;
+          }
+        }
+      }
+    }
   }
 
   /**
@@ -243,7 +257,7 @@ class CRM_Sepa_Form_Report_SepaMandateRCUR extends CRM_Sepa_Form_Report_SepaMand
   // phpcs:ignore Generic.Metrics.CyclomaticComplexity.TooHigh
   public function _getSelectClause($fieldName, $field, $tableName) {
     // add amount from either OOFF or RCUR
-    if ($fieldName == 'total_amount_collected') {
+    if ($fieldName === 'total_amount_collected') {
       $this->_columnHeaders['total_amount_collected']['title'] = $field['title'];
       $this->_columnHeaders['total_amount_collected']['type']  = $field['type'] ?? NULL;
       return "(SELECT/*NO_ROW_COUNT*/ SUM(total_amount)
@@ -254,7 +268,7 @@ class CRM_Sepa_Form_Report_SepaMandateRCUR extends CRM_Sepa_Form_Report_SepaMand
       ) AS total_amount_collected";
     }
 
-    if ($fieldName == 'total_count_collected') {
+    if ($fieldName === 'total_count_collected') {
       $this->_columnHeaders['total_count_collected']['title'] = $field['title'];
       $this->_columnHeaders['total_count_collected']['type']  = $field['type'] ?? NULL;
       return "(SELECT/*NO_ROW_COUNT*/ COUNT(id)
@@ -265,7 +279,7 @@ class CRM_Sepa_Form_Report_SepaMandateRCUR extends CRM_Sepa_Form_Report_SepaMand
         ) AS total_count_collected";
     }
 
-    if ($fieldName == 'total_count_failed') {
+    if ($fieldName === 'total_count_failed') {
       $this->_columnHeaders['total_count_failed']['title'] = $field['title'];
       $this->_columnHeaders['total_count_failed']['type']  = $field['type'] ?? NULL;
       return "(SELECT/*NO_ROW_COUNT*/ COUNT(id)
@@ -276,13 +290,13 @@ class CRM_Sepa_Form_Report_SepaMandateRCUR extends CRM_Sepa_Form_Report_SepaMand
         ) AS total_count_failed";
     }
 
-    if ($fieldName == 'contribution_count') {
+    if ($fieldName === 'contribution_count') {
       $this->_columnHeaders['contribution_count']['title'] = $field['title'];
       $this->_columnHeaders['contribution_count']['type']  = $field['type'] ?? NULL;
       return "COUNT({$this->_aliases['civicrm_contribution']}.id) AS contribution_count";
     }
 
-    if ($fieldName == 'cancel_reasons') {
+    if ($fieldName === 'cancel_reasons') {
       $this->_columnHeaders['cancel_reasons']['title'] = $field['title'];
       $this->_columnHeaders['cancel_reasons']['type']  = $field['type'] ?? NULL;
       return "GROUP_CONCAT(
@@ -291,7 +305,7 @@ class CRM_Sepa_Form_Report_SepaMandateRCUR extends CRM_Sepa_Form_Report_SepaMand
         ) AS cancel_reasons";
     }
 
-    if ($fieldName == 'cycle_interval') {
+    if ($fieldName === 'cycle_interval') {
       $this->_columnHeaders['cycle_interval']['title'] = $field['title'];
       $this->_columnHeaders['cycle_interval']['type']  = $field['type'] ?? NULL;
       return "CONCAT({$this->_aliases['civicrm_contribution_recur']}.frequency_interval,
@@ -331,29 +345,41 @@ class CRM_Sepa_Form_Report_SepaMandateRCUR extends CRM_Sepa_Form_Report_SepaMand
    */
   // phpcs:ignore Generic.Metrics.CyclomaticComplexity.MaxExceeded
   protected function _getWhereClause($fieldName, $field) {
-    if ($fieldName == 'cycle_interval') {
+    if ($fieldName === 'cycle_interval') {
       $cycle_intervals = $this->_params["{$fieldName}_value"] ?? NULL;
-      if (in_array("'12 month'", $cycle_intervals)) {
-        // the database could have both: '1 year' and '12 month'...
-        $cycle_intervals[] = "'1 year'";
+      $op = $this->_params["{$fieldName}_op"] ?? NULL;
+      $clause = NULL;
+      if ($op !== NULL && $op !== '') {
+        if (is_array($cycle_intervals)) {
+          $cycle_intervals = array_map(static function($val) {
+            return is_string($val) ? trim($val, "'") : $val;
+          }, $cycle_intervals);
+          if (in_array('12 month', $cycle_intervals, TRUE)) {
+            // the database could have both: '1 year' and '12 month'...
+            $cycle_intervals[] = '1 year';
+          }
+        }
+        /** @var string|null $clause */
+        $clause = $this->whereClause(
+          $field,
+          $op,
+          $cycle_intervals,
+          $this->_params["{$fieldName}_min"] ?? NULL,
+          $this->_params["{$fieldName}_max"] ?? NULL
+        );
       }
-      /** @var string $clause */
-      $clause = $this->whereClause(
-        $field,
-        $this->_params["{$fieldName}_op"] ?? NULL,
-        $cycle_intervals,
-        $this->_params["{$fieldName}_min"] ?? NULL,
-        $this->_params["{$fieldName}_max"] ?? NULL
-      );
-      $subquery = "CONCAT({$this->_aliases['civicrm_contribution_recur']}.frequency_interval,
+      if ($clause !== NULL && $clause !== '') {
+        $subquery = "CONCAT({$this->_aliases['civicrm_contribution_recur']}.frequency_interval,
         CONCAT(' ', {$this->_aliases['civicrm_contribution_recur']}.frequency_unit))";
-      $clause = preg_replace('/cycle_interval/', $subquery, $clause);
-      return $clause;
+        return str_replace('cycle_interval', $subquery, $clause);
+      }
+      return NULL;
     }
 
-    if ($fieldName == 'total_amount_collected') {
+    if ($fieldName === 'total_amount_collected') {
       $op = $this->_params["{$fieldName}_op"] ?? NULL;
-      if ($op) {
+      $clause = NULL;
+      if ($op !== NULL && $op !== '') {
         $clause = $this->whereClause($field,
           $op,
           $this->_params["{$fieldName}_value"] ?? NULL,
@@ -361,16 +387,19 @@ class CRM_Sepa_Form_Report_SepaMandateRCUR extends CRM_Sepa_Form_Report_SepaMand
           $this->_params["{$fieldName}_max"] ?? NULL
         );
       }
-      $subquery = "(SELECT SUM(total_amount) FROM civicrm_contribution
+      if ($clause !== NULL && $clause !== '') {
+        $subquery = "(SELECT SUM(total_amount) FROM civicrm_contribution
         WHERE contribution_recur_id={$this->_aliases['civicrm_contribution_recur']}.id
           AND contribution_status_id = 1)";
-      $clause = preg_replace('/total_amount_collected/', $subquery, $clause ?? '');
-      return $clause;
+        return str_replace('total_amount_collected', $subquery, $clause);
+      }
+      return NULL;
     }
 
-    if ($fieldName == 'total_count_collected') {
+    if ($fieldName === 'total_count_collected') {
       $op = $this->_params["{$fieldName}_op"] ?? NULL;
-      if ($op) {
+      $clause = NULL;
+      if ($op !== NULL && $op !== '') {
         $clause = $this->whereClause($field,
           $op,
           $this->_params["{$fieldName}_value"] ?? NULL,
@@ -378,16 +407,19 @@ class CRM_Sepa_Form_Report_SepaMandateRCUR extends CRM_Sepa_Form_Report_SepaMand
           $this->_params["{$fieldName}_max"] ?? NULL
         );
       }
-      $subquery = "(SELECT COUNT(DISTINCT(id)) FROM civicrm_contribution
+      if ($clause !== NULL && $clause !== '') {
+        $subquery = "(SELECT COUNT(DISTINCT(id)) FROM civicrm_contribution
         WHERE contribution_recur_id={$this->_aliases['civicrm_contribution_recur']}.id
         AND contribution_status_id = 1)";
-      $clause = preg_replace('/total_count_collected/', $subquery, $clause ?? '');
-      return $clause;
+        return str_replace('total_count_collected', $subquery, $clause);
+      }
+      return NULL;
     }
 
-    if ($fieldName == 'total_count_failed') {
+    if ($fieldName === 'total_count_failed') {
       $op = $this->_params["{$fieldName}_op"] ?? NULL;
-      if ($op) {
+      $clause = NULL;
+      if ($op !== NULL && $op !== '') {
         $clause = $this->whereClause($field,
           $op,
           $this->_params["{$fieldName}_value"] ?? NULL,
@@ -395,16 +427,19 @@ class CRM_Sepa_Form_Report_SepaMandateRCUR extends CRM_Sepa_Form_Report_SepaMand
           $this->_params["{$fieldName}_max"] ?? NULL
         );
       }
-      $subquery = "(SELECT COUNT(DISTINCT(id)) FROM civicrm_contribution
+      if ($clause !== NULL && $clause !== '') {
+        $subquery = "(SELECT COUNT(DISTINCT(id)) FROM civicrm_contribution
         WHERE contribution_recur_id={$this->_aliases['civicrm_contribution_recur']}.id
           AND contribution_status_id IN (3,4))";
-      $clause = preg_replace('/total_count_failed/', $subquery, $clause ?? '');
-      return $clause;
+        return str_replace('total_count_failed', $subquery, $clause);
+      }
+      return NULL;
     }
 
-    if ($fieldName == 'cancel_reasons') {
+    if ($fieldName === 'cancel_reasons') {
       $op = $this->_params["{$fieldName}_op"] ?? NULL;
-      if ($op) {
+      $clause = NULL;
+      if ($op !== NULL && $op !== '') {
         $clause = $this->whereClause($field,
           $op,
           $this->_params["{$fieldName}_value"] ?? NULL,
@@ -412,13 +447,15 @@ class CRM_Sepa_Form_Report_SepaMandateRCUR extends CRM_Sepa_Form_Report_SepaMand
           $this->_params["{$fieldName}_max"] ?? NULL
         );
       }
-      $subquery = "(SELECT
+      if ($clause !== NULL && $clause !== '') {
+        $subquery = "(SELECT
       GROUP_CONCAT(DISTINCT({$this->_aliases['civicrm_contribution']}.cancel_reason) SEPARATOR '||')
       FROM civicrm_contribution
       WHERE contribution_recur_id={$this->_aliases['civicrm_contribution_recur']}.id
         AND contribution_status_id IN (3,4))";
-      $clause = preg_replace('/cancel_reasons/', $subquery, $clause ?? '');
-      return $clause;
+        return str_replace('cancel_reasons', $subquery, $clause);
+      }
+      return NULL;
     }
 
     // nothing special? process with parent implementation
@@ -484,8 +521,12 @@ class CRM_Sepa_Form_Report_SepaMandateRCUR extends CRM_Sepa_Form_Report_SepaMand
       }
 
       // alter frequency
-      if (array_key_exists('cycle_interval', $row)) {
-        list($interval, $unit) = explode(' ', $row['cycle_interval']);
+      if (
+        array_key_exists('cycle_interval', $row) &&
+        $row['cycle_interval'] !== NULL &&
+        $row['cycle_interval'] !== ''
+      ) {
+        [$interval, $unit] = explode(' ', $row['cycle_interval']);
         $rows[$rowNum]['cycle_interval'] = CRM_Utils_SepaOptionGroupTools::getFrequencyText(
           (int) $interval,
           $unit,
@@ -494,7 +535,11 @@ class CRM_Sepa_Form_Report_SepaMandateRCUR extends CRM_Sepa_Form_Report_SepaMand
       }
 
       // expand concat cancel_reasons
-      if (array_key_exists('cancel_reasons', $row)) {
+      if (
+        array_key_exists('cancel_reasons', $row) &&
+        $row['cancel_reasons'] !== NULL &&
+        $row['cancel_reasons'] !== ''
+      ) {
         $rows[$rowNum]['cancel_reasons'] = preg_replace('#\|{2}#', "\n<br/>", $row['cancel_reasons']);
       }
 
