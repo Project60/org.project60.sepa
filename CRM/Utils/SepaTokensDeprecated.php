@@ -17,6 +17,10 @@ class CRM_Utils_SepaTokensDeprecated {
     }
 
     try {
+      if (isset($mandate['date']) && $mandate['date'] !== '') {
+        $mandateDate = new \DateTime($mandate['date']);
+        $mandate['date'] = $mandateDate->format('Y-m-d');
+      }
       // copy the mandate values
       $values[$contactId]["$prefix.reference"] = $mandate['reference'];
       $values[$contactId]["$prefix.source"] = $mandate['source'];
@@ -75,12 +79,20 @@ class CRM_Utils_SepaTokensDeprecated {
 
       // format dates
       if (!empty($values[$contactId]["$prefix.first_collection"])) {
-        $values[$contactId]["$prefix.first_collection_text"] = CRM_Utils_Date::customFormat(
+        $values[$contactId]["$prefix.first_collection"] = new \DateTime(
           $values[$contactId]["$prefix.first_collection"]
+        );
+        $values[$contactId]["$prefix.first_collection_text"] = CRM_Utils_Date::customFormat(
+          $values[$contactId]["$prefix.first_collection"]->format('Y-m-d')
         );
       }
       if (!empty($values[$contactId]["$prefix.date"])) {
-        $values[$contactId]["$prefix.date_text"] = CRM_Utils_Date::customFormat($values[$contactId]["$prefix.date"]);
+        $values[$contactId]["$prefix.date"] = new \DateTime(
+          $values[$contactId]["$prefix.date"]
+        );
+        $values[$contactId]["$prefix.date_text"] = CRM_Utils_Date::customFormat(
+          $values[$contactId]["$prefix.date"]->format('Y-m-d')
+        );
       }
     }
     catch (Exception $e) {

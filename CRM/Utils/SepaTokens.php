@@ -50,11 +50,15 @@ class CRM_Utils_SepaTokens {
 
   private static function fillLastMandateCommonTokenValues(array $mandate, string $prefix, TokenRow $tokenRow): void {
     // copy the mandate values
+    $date = '';
+    if ($mandate['date']) {
+      $date = new \DateTime($mandate['date']);
+    }
     $tokenRow->tokens($prefix, 'reference', $mandate['reference'] ?? '');
     $tokenRow->tokens($prefix, 'source', $mandate['source'] ?? '');
     $tokenRow->tokens($prefix, 'type', $mandate['type'] ?? '');
     $tokenRow->tokens($prefix, 'status', $mandate['status'] ?? '');
-    $tokenRow->tokens($prefix, 'date', $mandate['date'] ?? '');
+    $tokenRow->tokens($prefix, 'date', $date);
     $tokenRow->tokens($prefix, 'iban', $mandate['iban'] ?? '');
     $tokenRow->tokens(
       $prefix,
@@ -83,8 +87,7 @@ class CRM_Utils_SepaTokens {
     );
 
     if (!empty($contribution['receive_date'])) {
-      $formattedDate = CRM_Utils_Date::customFormat($contribution['receive_date']);
-      $tokenRow->tokens($prefix, 'first_collection', $formattedDate);
+      $tokenRow->tokens($prefix, 'first_collection', new \DateTime($contribution['receive_date']));
     }
   }
 
@@ -127,8 +130,7 @@ class CRM_Utils_SepaTokens {
     }
 
     if (!empty($firstCollectionDate)) {
-      $formattedDate = CRM_Utils_Date::customFormat($firstCollectionDate);
-      $tokenRow->tokens($prefix, 'first_collection', $formattedDate);
+      $tokenRow->tokens($prefix, 'first_collection', new \DateTime($firstCollectionDate));
     }
   }
 
