@@ -906,7 +906,7 @@ parameters:
 		-
 			message: '#^Loose comparison via "\=\=" is not allowed\.$#'
 			identifier: equal.notAllowed
-			count: 6
+			count: 2
 			path: CRM/Sepa/Logic/Batching.php
 
 		-
@@ -2039,7 +2039,7 @@ parameters:
 		-
 			message: '#^Loose comparison via "\=\=" is not allowed\.$#'
 			identifier: equal.notAllowed
-			count: 9
+			count: 6
 			path: CRM/Sepa/Page/EditMandate.php
 
 		-

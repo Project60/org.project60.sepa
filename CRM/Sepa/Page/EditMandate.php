@@ -44,26 +44,32 @@ class CRM_Sepa_Page_EditMandate extends CRM_Core_Page {
       /** @var string $action */
       $action = $_REQUEST['action'];
       if ($action === 'delete') {
-        $this->deleteMandate($mandateId);
-        $this->assign('deleted_mandate', $mandateId);
-        parent::run();
-        return;
+        if ($this->deleteMandate($mandateId)) {
+          $this->assign('deleted_mandate', $mandateId);
+          $this->assign('sepa', ['id' => $mandateId]);
+          parent::run();
+          return;
+        }
       }
-
-      if ($action === 'end') {
+      elseif ($action === 'end') {
         $this->endMandate($mandateId);
+        $this->assign('action_performed', TRUE);
       }
       elseif ($action === 'validate') {
         $this->validateMandate($mandateId);
+        $this->assign('action_performed', TRUE);
       }
       elseif ($action === 'cancel') {
         $this->cancelMandate($mandateId);
+        $this->assign('action_performed', TRUE);
       }
       elseif ($action === 'adjustamount') {
         $this->adjustAmount($mandateId);
+        $this->assign('action_performed', TRUE);
       }
       elseif ($action === 'changecyleday') {
         $this->changeCycleDay($mandateId);
+        $this->assign('action_performed', TRUE);
       }
       elseif ($action === 'suspend') {
         SepaMandate::suspend()
@@ -74,9 +80,11 @@ class CRM_Sepa_Page_EditMandate extends CRM_Core_Page {
           E::ts('Mandate set on hold'),
           'info'
         );
+        $this->assign('action_performed', TRUE);
       }
       elseif ($action === 'reinstate') {
         $this->reinstateMandate($mandateId);
+        $this->assign('action_performed', TRUE);
       }
       else {
         CRM_Core_Session::setStatus(
@@ -218,20 +226,23 @@ class CRM_Sepa_Page_EditMandate extends CRM_Core_Page {
     $contact1['link'] = CRM_Utils_System::url('civicrm/contact/view', '&reset=1&cid=' . $contact1['id']);
     $contact2['link'] = CRM_Utils_System::url('civicrm/contact/view', '&reset=1&cid=' . $contact2['id']);
     $contribution['financial_type'] = $financial_types[$contribution['financial_type_id']];
-    if (isset($contribution['amount']) && $contribution['amount']) {
+    $is_recur = ($mandate['type'] === 'RCUR' || $mandate['entity_table'] === 'civicrm_contribution_recur');
+    $this->assign('is_recur', $is_recur);
+
+    if ($is_recur) {
       // this is a recurring contribution
       $contribution['link']      = CRM_Utils_System::url(
         'civicrm/contact/view/contributionrecur',
         '&reset=1&id=' . $contribution['id'] . '&cid=' . $contact2['id']
       );
-      $contribution['currency']  = $contribution['currency'];
+      $contribution['currency']  = $contribution['currency'] ?? '';
       $contribution['cycle']     = CRM_Utils_SepaOptionGroupTools::getFrequencyText(
-        (int) $contribution['frequency_interval'],
-        $contribution['frequency_unit'],
+        (int) ($contribution['frequency_interval'] ?? 1),
+        $contribution['frequency_unit'] ?? 'month',
         TRUE
       );
-      $contribution['cycle_day_raw'] = $contribution['cycle_day'];
-      $contribution['cycle_day'] = CRM_Sepa_Logic_Batching::getCycleDay($contribution, $mandate['creditor_id']);
+      $contribution['cycle_day_raw'] = $contribution['cycle_day'] ?? NULL;
+      $contribution['cycle_day'] = CRM_Sepa_Logic_Batching::getCycleDay($contribution, (int) $mandate['creditor_id']);
       if (isset($contribution['next_sched_contribution_date'])) {
         // the date is enough
         $contribution['next_sched_contribution_date'] = substr($contribution['next_sched_contribution_date'], 0, 10);
@@ -245,6 +256,7 @@ class CRM_Sepa_Page_EditMandate extends CRM_Core_Page {
       else {
         $contribution['default_end_date'] = date('Y-m-d');
       }
+      $contribution['receive_date'] = $contribution['receive_date'] ?? ($contribution['start_date'] ?? '');
     }
     else {
       // this is a simple contribution
@@ -252,12 +264,13 @@ class CRM_Sepa_Page_EditMandate extends CRM_Core_Page {
         'civicrm/contact/view/contribution',
         'reset=1&action=view&id=' . $contribution['id'] . '&cid=' . $contact2['id']
       );
-      $contribution['amount'] = $contribution['total_amount'];
-      $contribution['currency'] = $contribution['currency'];
+      $contribution['amount'] = $contribution['total_amount'] ?? 0;
+      $contribution['currency'] = $contribution['currency'] ?? '';
+      $contribution['receive_date'] = $contribution['receive_date'] ?? '';
     }
 
-    // load eligeble templates
-    // first: the dafault template
+    // load eligible templates
+    // first: the default template
     $template_entry = civicrm_api3('OptionValue', 'getsingle', [
       'option_group_name' => 'msg_tpl_workflow_contribution',
       'name'              => 'sepa_mandate_pdf',
@@ -355,7 +368,12 @@ class CRM_Sepa_Page_EditMandate extends CRM_Core_Page {
   }
 
   // phpcs:ignore Generic.Metrics.CyclomaticComplexity.TooHigh
-  private function deleteMandate(int $mandateId): void {
+  private function deleteMandate(int $mandateId): bool {
+    if (!CRM_Core_Permission::check('delete sepa mandates')) {
+      CRM_Core_Session::setStatus(E::ts('You do not have permission to delete this mandate.'), E::ts('Error'), 'error');
+      return FALSE;
+    }
+
     // first, load the mandate
     $mandate = civicrm_api3('SepaMandate', 'getsingle', ['id' => $mandateId]);
     if (isset($mandate['is_error']) && $mandate['is_error']) {
@@ -364,91 +382,98 @@ class CRM_Sepa_Page_EditMandate extends CRM_Core_Page {
         E::ts('Error'),
         'error'
       );
-      return;
+      return FALSE;
     }
 
-    if (!($mandate['status'] == 'INIT' || $mandate['status'] == 'OOFF' || $mandate['status'] == 'FRST')) {
+    if (!($mandate['status'] === 'INIT' || $mandate['status'] === 'OOFF' || $mandate['status'] === 'FRST')) {
       CRM_Core_Session::setStatus(
         sprintf(E::ts('Mandate [%s] is already in use! It cannot be deleted.'), $mandateId),
         E::ts('Error'),
         'error'
       );
-      return;
+      return FALSE;
     }
 
-    // then, delete the mandate
-    // TODO: move the following into API or BAO
-    $delete = civicrm_api3('SepaMandate', 'delete', ['id' => $mandate['id']]);
-    if (isset($delete['is_error']) && $delete['is_error']) {
-      CRM_Core_Session::setStatus(sprintf(E::ts("Error deleting mandate: '%s'"),
-        $delete['error_message']), E::ts('Error'), 'error');
-      return;
-    }
-
-    $rcontribution_count = 0;
-    $contributions = [];
-
-    // start by deleting the contributions
-    if ($mandate['type'] == 'RCUR') {
-      $cquery = civicrm_api3('Contribution', 'get',
-        ['contribution_recur_id' => $mandate['entity_id'], 'option.limit' => 999]);
-      if (isset($cquery['is_error']) && $cquery['is_error']) {
-        CRM_Core_Session::setStatus(sprintf(E::ts("Cannot find contributions. Error was: '%s'"),
-          $cquery['error_message']), E::ts('Error'), 'error');
-        return;
+    $transaction = new CRM_Core_Transaction();
+    try {
+      // then, delete the mandate
+      // TODO: move the following into API or BAO
+      $delete = civicrm_api3('SepaMandate', 'delete', ['id' => $mandate['id']]);
+      if (isset($delete['is_error']) && $delete['is_error']) {
+        throw new CRM_Core_Exception(sprintf(E::ts("Error deleting mandate: '%s'"), $delete['error_message']));
       }
 
-      foreach ($cquery['values'] as $contribution) {
-        $delete = civicrm_api3('Contribution', 'delete',
-          ['id' => $contribution['id']]);
-        if (isset($delete['is_error']) && $delete['is_error']) {
-          CRM_Core_Session::setStatus(
-            sprintf(E::ts("Error deleting contribution [%s]: '%s'"), $contribution['id'], $delete['error_message']),
-            E::ts('Error'),
-            'error'
+      $rcontribution_count = 0;
+      $contributions = [];
+
+      // start by deleting the contributions
+      if ($mandate['type'] == 'RCUR') {
+        $cquery = civicrm_api3('Contribution', 'get',
+          ['contribution_recur_id' => $mandate['entity_id'], 'option.limit' => 999]);
+        if (isset($cquery['is_error']) && $cquery['is_error']) {
+          throw new CRM_Core_Exception(
+            sprintf(E::ts("Cannot find contributions. Error was: '%s'"), $cquery['error_message'])
           );
-          return;
         }
-        array_push($contributions, $contribution['id']);
+
+        foreach ($cquery['values'] as $contribution) {
+          $delete = civicrm_api3('Contribution', 'delete',
+            ['id' => $contribution['id']]);
+          if (isset($delete['is_error']) && $delete['is_error']) {
+            throw new CRM_Core_Exception(
+              sprintf(E::ts("Error deleting contribution [%s]: '%s'"), $contribution['id'], $delete['error_message'])
+            );
+          }
+          array_push($contributions, $contribution['id']);
+        }
+
+        $delete = civicrm_api3('ContributionRecur', 'delete',
+          ['id' => $mandate['entity_id']]);
+        if (isset($delete['is_error']) && $delete['is_error']) {
+          throw new CRM_Core_Exception(
+            sprintf(E::ts("Error deleting recurring contribution: '%s'"), $delete['error_message'])
+          );
+        }
+        $rcontribution_count = 1;
+      }
+      else {
+        $delete = civicrm_api3('Contribution', 'delete',
+          ['id' => $mandate['entity_id']]);
+        if (isset($delete['is_error']) && $delete['is_error']) {
+          throw new CRM_Core_Exception(
+            sprintf(E::ts("Error deleting contribution [%s]: '%s'"), $mandate['entity_id'], $delete['error_message'])
+          );
+        }
+        array_push($contributions, $mandate['entity_id']);
       }
 
-      $delete = civicrm_api3('ContributionRecur', 'delete',
-        ['id' => $mandate['entity_id']]);
-      if (isset($delete['is_error']) && $delete['is_error']) {
-        CRM_Core_Session::setStatus(sprintf(E::ts("Error deleting recurring contribution: '%s'"),
-          $delete['error_message']), E::ts('Error'), 'error');
-        return;
-      }
-      $rcontribution_count = 1;
-    }
-    else {
-      $delete = civicrm_api3('Contribution', 'delete',
-        ['id' => $mandate['entity_id']]);
-      if (isset($delete['is_error']) && $delete['is_error']) {
-        CRM_Core_Session::setStatus(
-          sprintf(E::ts("Error deleting contribution [%s]: '%s'"), $mandate['entity_id'], $delete['error_message']),
-          E::ts('Error'),
-          'error'
+      // remove all contributions from the groups
+      $contribution_id_list = implode(',', $contributions);
+      if (strlen($contribution_id_list) > 0) {
+        CRM_Core_DAO::executeQuery(
+          "DELETE FROM civicrm_sdd_contribution_txgroup
+            WHERE contribution_id IN ($contribution_id_list);"
         );
-        return;
       }
-      array_push($contributions, $mandate['entity_id']);
-    }
 
-    // remove all contributions from the groups
-    $contribution_id_list = implode(',', $contributions);
-    if (strlen($contribution_id_list) > 0) {
-      CRM_Core_DAO::executeQuery(
-        "DELETE FROM civicrm_sdd_contribution_txgroup
-          WHERE contribution_id IN ($contribution_id_list);"
+      CRM_Core_Session::setStatus(sprintf(
+        E::ts('Succesfully deleted mandate [%s] and %s associated contribution(s)'),
+        $mandateId,
+        (count($contributions) + $rcontribution_count)
+      ), E::ts('Mandate deleted'), 'info');
+
+      return TRUE;
+    }
+    catch (\Throwable $e) {
+      // @ignoreException
+      $transaction->rollback();
+      CRM_Core_Session::setStatus(
+        sprintf(E::ts("Error deleting mandate: '%s'"), $e->getMessage()),
+        E::ts('Error'),
+        'error'
       );
+      return FALSE;
     }
-
-    CRM_Core_Session::setStatus(sprintf(
-      E::ts('Succesfully deleted mandate [%s] and %s associated contribution(s)'),
-      $mandateId,
-      (count($contributions) + $rcontribution_count)
-    ), E::ts('Mandate deleted'), 'info');
   }
 
   public function endMandate(int $mandate_id): void {
