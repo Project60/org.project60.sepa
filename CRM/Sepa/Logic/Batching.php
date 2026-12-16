@@ -758,12 +758,16 @@ class CRM_Sepa_Logic_Batching {
   /**
    * Calculate the next execution date for a recurring contribution
    */
+  // phpcs:ignore Generic.Metrics.CyclomaticComplexity.TooHigh
   public static function getNextExecutionDate(array $rcontribution, int $now, bool $FRST = FALSE): ?string {
+    if (!isset($rcontribution['start_date']) || $rcontribution['start_date'] === '') {
+      return NULL;
+    }
     // ignore time of day
     $now = strtotime(date('Y-m-d', $now));
-    $cycle_day = (int) $rcontribution['cycle_day'];
-    $interval = $rcontribution['frequency_interval'];
-    $unit = $rcontribution['frequency_unit'];
+    $cycle_day = (int) ($rcontribution['cycle_day'] ?? 0);
+    $interval = $rcontribution['frequency_interval'] ?? 1;
+    $unit = $rcontribution['frequency_unit'] ?? 'month';
 
     // calculate the first date
     $start_date = strtotime($rcontribution['start_date']);
@@ -823,48 +827,63 @@ class CRM_Sepa_Logic_Batching {
    * For monthly payments, this would be the cycle day,
    * while for annual payments this would be the cycle day and the month.
    */
+  // phpcs:ignore Generic.Metrics.CyclomaticComplexity.TooHigh
   public static function getCycleDay(array $rcontribution, int $creditor_id): string {
-    $cycle_day = $rcontribution['cycle_day'];
-    $interval  = $rcontribution['frequency_interval'];
-    $unit      = $rcontribution['frequency_unit'];
-    if ($unit == 'year' || ($unit == 'month' && !($interval % 12))) {
+    $cycle_day = $rcontribution['cycle_day'] ?? NULL;
+    $interval  = (int) ($rcontribution['frequency_interval'] ?? 1);
+    $unit      = $rcontribution['frequency_unit'] ?? 'month';
+    if ($unit === 'year' || ($unit === 'month' && !($interval % 12))) {
       // this is an annual payment
       if (!empty($rcontribution['mandate_first_executed'])) {
         $date = $rcontribution['mandate_first_executed'];
       }
       else {
-        $mandate = SepaMandate::get(TRUE)
-          ->addSelect('status')
-          ->addWhere('entity_table', '=', 'civicrm_contribution_recur')
-          ->addWhere('entity_id', '=', $rcontribution['id'])
-          ->execute()
-          ->single();
+        try {
+          $mandate = SepaMandate::get(FALSE)
+            ->addSelect('status')
+            ->addWhere('entity_table', '=', 'civicrm_contribution_recur')
+            ->addWhere('entity_id', '=', $rcontribution['id'])
+            ->execute()
+            ->single();
+        }
+        catch (\CRM_Core_Exception) {
+          $mandate = NULL;
+        }
 
-        if ($mandate['status'] == 'RCUR') {
+        if ($mandate !== NULL && $mandate['status'] === 'RCUR') {
           // support for RCUR without first contribution
-          $now = strtotime('now');
-          $date = CRM_Sepa_Logic_Batching::getNextExecutionDate($rcontribution, $now, FALSE);
+          $now = time();
+          $date = self::getNextExecutionDate($rcontribution, $now, FALSE);
 
         }
-        else {
+        elseif ($mandate !== NULL) {
           // hasn't been collected yet
           // @phpstan-ignore cast.int
           $rcur_notice = (int) CRM_Sepa_Logic_Settings::getSetting('batching.FRST.notice', $creditor_id);
           $now = strtotime("now +$rcur_notice days");
-          $date = CRM_Sepa_Logic_Batching::getNextExecutionDate($rcontribution, $now, TRUE);
+          $date = self::getNextExecutionDate($rcontribution, $now, TRUE);
+        }
+        else {
+          $date = NULL;
         }
       }
-      return CRM_Utils_Date::customFormat($date, E::ts('%B %E%f'));
+      if ($date) {
+        return CRM_Utils_Date::customFormat($date, E::ts('%B %E%f'));
+      }
+      if (isset($rcontribution['start_date']) && $rcontribution['start_date'] !== '') {
+        return CRM_Utils_Date::customFormat($rcontribution['start_date'], E::ts('%B %E%f'));
+      }
+      return ($cycle_day !== NULL && $cycle_day !== '' && (int) $cycle_day > 0) ? E::ts('%1.', [1 => $cycle_day]) : '';
     }
-    elseif ($unit == 'week') {
+
+    if ($unit === 'week') {
       // FIXME: weekly not supported yet
       return '';
 
     }
-    else {
-      // this is a x-monthly payment
-      return E::ts('%1.', [1 => $cycle_day]);
-    }
+
+    // this is an x-monthly payment
+    return ($cycle_day !== NULL && $cycle_day !== '' && (int) $cycle_day > 0) ? E::ts('%1.', [1 => $cycle_day]) : '';
   }
 
   /**
