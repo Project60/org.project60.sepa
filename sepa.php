@@ -564,8 +564,9 @@ function sepa_civicrm_xmlMenu(array &$files): void {
 }
 
 /**
- * @param CRM_Core_Resources_Bundle $bundle
- * @return void
+ * Implements hook_civicrm_alterBundle().
+ *
+ * @link https://docs.civicrm.org/dev/en/latest/hooks/hook_civicrm_alterBundle/
  */
 function sepa_civicrm_alterBundle(CRM_Core_Resources_Bundle $bundle): void {
   if ($bundle->name !== 'coreResources') {
