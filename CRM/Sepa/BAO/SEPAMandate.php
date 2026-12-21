@@ -249,13 +249,14 @@ class CRM_Sepa_BAO_SEPAMandate extends CRM_Sepa_DAO_SEPAMandate implements HookI
   /**
    * Gets the mandate for any  given contribution
    *
-   * @param int $contribution_id
+   * @param int|string $contribution_id
    *   ID of the contribution
    *
    * @return array|null
    *   basic mandate data like id, type, creditor_id, etc.
    */
-  public static function getMandateFor(int $contribution_id): ?array {
+  public static function getMandateFor(int|string $contribution_id): ?array {
+    $contribution_id = (int) $contribution_id;
     // cache results
     static $contribution_map = [];
     if (array_key_exists($contribution_id, $contribution_map)) {
@@ -304,15 +305,21 @@ class CRM_Sepa_BAO_SEPAMandate extends CRM_Sepa_DAO_SEPAMandate implements HookI
   /**
    * gracefully terminates OOFF mandates
    *
+   * @param int|string $mandate_id mandate ID
+   * @param string $new_end_date_str requested end_date
+   * @param string|null $cancel_reason cancel reason to set
+   * @param array|null $mandate
+   *
    * @return bool success
    * @author endres -at- systopia.de
    */
   public static function terminateOOFFMandate(
-    int $mandate_id,
+    int|string $mandate_id,
     string $new_end_date_str,
     ?string $cancel_reason = NULL,
     ?array $mandate = NULL
   ): bool {
+    $mandate_id = (int) $mandate_id;
     // use a lock, in case somebody is batching just now
     $lock = SepaBatchLockManager::getInstance()->getLock();
     if (!$lock->acquire()) {
@@ -412,7 +419,7 @@ class CRM_Sepa_BAO_SEPAMandate extends CRM_Sepa_DAO_SEPAMandate implements HookI
   /**
    * gracefully terminates RCUR mandates
    *
-   * @param int $mandate_id mandate ID
+   * @param int|string $mandate_id mandate ID
    * @param string $new_end_date_str requested end_date
    * @param string|null $cancel_reason cancel reason to set
    * @param bool $error_to_ui
@@ -423,11 +430,12 @@ class CRM_Sepa_BAO_SEPAMandate extends CRM_Sepa_DAO_SEPAMandate implements HookI
    */
   // phpcs:ignore Generic.Metrics.CyclomaticComplexity.MaxExceeded
   public static function terminateMandate(
-    int $mandate_id,
+    int|string $mandate_id,
     string $new_end_date_str,
     ?string $cancel_reason = NULL,
     bool $error_to_ui = TRUE
   ) {
+    $mandate_id = (int) $mandate_id;
     $contribution_id_pending = CRM_Core_PseudoConstant::getKey(
       'CRM_Contribute_BAO_Contribution',
       'contribution_status_id',
@@ -652,7 +660,7 @@ class CRM_Sepa_BAO_SEPAMandate extends CRM_Sepa_DAO_SEPAMandate implements HookI
    * Changes will take effect out to all future contributions,
    *  including already created ones in status 'Pending'
    *
-   * @param int $mandate_id
+   * @param int|string $mandate_id
    * @param array<string, mixed> $changes
    *
    * @return list<string>
@@ -660,7 +668,8 @@ class CRM_Sepa_BAO_SEPAMandate extends CRM_Sepa_DAO_SEPAMandate implements HookI
    * @throws Exception
    */
   // phpcs:ignore Generic.Metrics.CyclomaticComplexity.TooHigh
-  public static function modifyMandate(int $mandate_id, array $changes): array {
+  public static function modifyMandate(int|string $mandate_id, array $changes): array {
+    $mandate_id = (int) $mandate_id;
     // use a lock, in case somebody is batching just now
     $lock = SepaBatchLockManager::getInstance()->getLock();
     if (!$lock->acquire()) {
@@ -880,12 +889,16 @@ class CRM_Sepa_BAO_SEPAMandate extends CRM_Sepa_DAO_SEPAMandate implements HookI
   /**
    * changes the amount of a SEPA mandate
    *
+   * @param int|string $mandate_id
+   * @param float $adjusted_amount
+   *
    * @return boolean success
    * @author endres -at- systopia.de
    * @deprecated in favour of modifyMandate
    */
   // phpcs:ignore Generic.Metrics.CyclomaticComplexity.TooHigh
-  public static function adjustAmount(int $mandate_id, float $adjusted_amount): bool {
+  public static function adjustAmount(int|string $mandate_id, float $adjusted_amount): bool {
+    $mandate_id = (int) $mandate_id;
     $contribution_id_pending = CRM_Core_PseudoConstant::getKey(
       'CRM_Contribute_BAO_Contribution',
       'contribution_status_id',

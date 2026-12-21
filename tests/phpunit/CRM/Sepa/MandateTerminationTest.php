@@ -231,4 +231,30 @@ class CRM_Sepa_MandateTerminationTest extends CRM_Sepa_TestBase {
     );
   }
 
+  /**
+   * Test the termination of an RCUR mandate when passing a string mandate ID.
+   *
+   * Verifies that terminateMandate accepts string mandate IDs (e.g. from APIv3)
+   * without throwing a TypeError in strict_types mode.
+   */
+  public function testRCURTerminateWithStringMandateId(): void {
+    $mandate = $this->createMandate(['type' => self::MANDATE_TYPE_RCUR]);
+
+    $this->executeBatching(self::MANDATE_TYPE_FRST);
+    $this->executeBatching(self::MANDATE_TYPE_RCUR);
+
+    $stringMandateId = (string) $mandate['id'];
+    static::assertIsString($stringMandateId);
+
+    $success = \CRM_Sepa_BAO_SEPAMandate::terminateMandate(
+      $stringMandateId,
+      'today',
+      'Terminated via test'
+    );
+    static::assertTrue($success);
+
+    $terminatedMandate = $this->getMandate($mandate['id']);
+    static::assertSame(self::MANDATE_STATUS_COMPLETE, $terminatedMandate['status']);
+  }
+
 }
